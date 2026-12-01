@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <!-- ============== MÀN HÌNH ĐĂNG NHẬP ============== -->
@@ -472,6 +472,12 @@
         <input id="inst-start" type="month" required />
       </label>
 
+      <label class="field">
+        <span>Đã trả bao nhiêu kỳ rồi?</span>
+        <input id="inst-paid-before" type="number" inputmode="numeric" min="0" max="120" placeholder="0" />
+      </label>
+      <p class="hint" id="inst-paid-hint">Để trống nếu chưa trả kỳ nào. Khoản đang trả dở thì khai số kỳ đã trả trước khi dùng app — app chỉ đếm tiếp, không tạo giao dịch và không đổi dư nợ thẻ.</p>
+
       <div class="form-block">
         <div class="block-label">Thường trả từ tài khoản</div>
         <div class="cats" id="inst-from"></div>
@@ -577,8 +583,8 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <!-- Khi cập nhật app: tăng số ?v= để trình duyệt tải bản mới -->
   <script src="config.js?v=2"></script>
-  <script src="calc.js?v=10"></script>
+  <script src="calc.js?v=11"></script>
   <script src="parser.js?v=8"></script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

@@ -64,8 +64,10 @@
     return new Date(first.getFullYear(), first.getMonth(), Math.min(plan.due_day, days));
   }
 
-  function instStatus(plan, paidCount, today) {
-    const paid = paidCount || 0;
+  // paidInApp = số giao dịch transfer có installment_id (đếm trong computeFlows)
+  // plan.paid_before = số kỳ đã trả TRƯỚC khi dùng app (người dùng tự khai)
+  function instStatus(plan, paidInApp, today) {
+    const paid = Math.min((Number(plan.paid_before) || 0) + (paidInApp || 0), plan.periods);
     const done = paid >= plan.periods;
     const nextK = done ? null : paid + 1;
     const nextDue = nextK ? dueDateOf(plan, nextK) : null;

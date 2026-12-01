@@ -72,3 +72,30 @@ eq("Khoản mua trả góp không bị đếm là 1 kỳ", f.instPaid, { p: 1 })
 
 console.log(fail ? `\n${fail} lỗi` : "\nTính toán: tất cả đạt");
 process.exitCode = fail ? 1 : 0;
+
+// ---- Trả góp đang trả dở: khai số kỳ đã trả trước khi dùng app ----
+{
+  const p = { id: "p2", total_amount: 12000000, periods: 12, amount_per_period: 1000000,
+    due_day: 30, start_month: "2026-09", paid_before: 3 };
+  const today = new Date(2026, 11, 1); // 1/12/2026
+  const s = C.instStatus(p, 0, today);  // chưa ghi kỳ nào trong app
+  eq("Khai đã trả 3 kỳ -> hiện 3/12, kỳ tới 4, còn 9tr, KHÔNG quá hạn",
+    [s.paid, s.nextK, s.remaining, s.overdueCount, d(s.nextDue)], [3, 4, 9000000, 0, "2026-12-30"]);
+
+  const s2 = C.instStatus(p, 1, today); // sau khi bấm Ghi 1 kỳ trong app
+  eq("Khai 3 + ghi 1 trong app = 4/12, kỳ tới 5, còn 8tr",
+    [s2.paid, s2.nextK, s2.remaining], [4, 5, 8000000]);
+
+  const sDone = C.instStatus({ ...p, paid_before: 12 }, 0, today);
+  eq("Khai đã trả đủ 12 kỳ -> xong, không nhắc nữa", [sDone.done, sDone.nextK, sDone.remaining], [true, null, 0]);
+
+  const sCap = C.instStatus({ ...p, paid_before: 11 }, 5, today);
+  eq("Không bao giờ hiện quá số kỳ (11 + 5 -> 12/12)", [sCap.paid, sCap.done], [12, true]);
+
+  const sZero = C.instStatus({ ...p, paid_before: 0 }, 0, today);
+  eq("Không khai gì -> như cũ: 0/12, trễ 3 kỳ (9,10,11)", [sZero.paid, sZero.overdueCount], [0, 3]);
+
+  const sOld = C.instStatus({ id: "p3", total_amount: 1000000, periods: 2, amount_per_period: 500000,
+    due_day: 15, start_month: "2026-11" }, 0, today); // bản ghi cũ KHÔNG có cột paid_before
+  eq("Khoản trả góp cũ (chưa có paid_before) vẫn chạy đúng", [sOld.paid, sOld.nextK], [0, 1]);
+}

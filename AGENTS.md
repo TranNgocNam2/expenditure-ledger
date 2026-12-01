@@ -64,7 +64,8 @@ powershell -ExecutionPolicy Bypass -File scripts\pack.ps1   # đóng gói zip
   - Expense trên tài khoản `receivable` = **xoá nợ** (biếu luôn) → tính là chi.
 - **categories**: `type, name, icon, sort`, unique `(user_id,type,name)`. Lần đầu đăng nhập app tự seed `DEFAULT_CATS`. Giao dịch lưu **tên** danh mục (text, không FK) → đổi tên danh mục thì app cập nhật luôn transactions + budgets.
 - **budgets**: `category ('' = tổng chi), amount`, unique `(user_id,category)`. **Áp dụng mọi tháng** (không theo tháng).
-- **installments** (trả góp trên thẻ): `name, account_id (thẻ), pay_from_account_id, total_amount, periods, amount_per_period, due_day, start_month 'YYYY-MM'`.
+- **installments** (trả góp trên thẻ): `name, account_id (thẻ), pay_from_account_id, total_amount, periods, amount_per_period, due_day, start_month 'YYYY-MM', paid_before`.
+  - **`paid_before`** (migration 006) = số kỳ đã trả **trước khi dùng app** (khoản đang trả dở). Tổng kỳ đã trả = `paid_before + số transfer có installment_id`, **cap ở `periods`** (xem `Calc.instStatus`). Cố ý KHÔNG tạo giao dịch giả → không đụng số dư, vì dư nợ thẻ người dùng nhập lúc tạo tài khoản đã là số thực tế. Khai `paid_before > 0` lúc tạo mới → app tự bỏ tick "ghi khoản mua" (mua từ trước), người dùng tick lại được. Kiểm tra: `0 <= paid_before <= periods`.
   - Người dùng chọn **"tính hết chi tiêu lúc mua"**: khoản mua = 1 expense trên thẻ (gắn `installment_id`). Mỗi kỳ = **transfer** ngân hàng → thẻ (gắn `installment_id`). Số kỳ đã trả = đếm transfer có `installment_id`.
   - Nhắc "Đến hạn" khi kỳ kế tiếp ≤ hôm nay + 5 ngày. Người dùng **bấm 1 chạm để ghi** (không tự ghi).
 - **rules** (tự nhận diện): `pattern (chữ thường không dấu), kind ('category'|'person'), category, account_id, learned`, unique `(user_id,pattern)`.
@@ -96,7 +97,9 @@ powershell -ExecutionPolicy Bypass -File scripts\pack.ps1   # đóng gói zip
 12. Trước khi làm tính năng mới: **hỏi người dùng để làm rõ** (họ yêu cầu "cần gì hãy hỏi trước"). Khi người dùng chọn một danh sách việc → **chỉ làm đúng các việc đó** ("làm theo tin nhắn").
 13. **Bảng mới** = migration + `schema.sql` + RLS 4 policy + grant `authenticated` + thêm vào `BACKUP_TABLES` + chạy lại `setup-backup-role.mjs` + thêm vào nút sao lưu trong app (`BACKUP_TABLES` trong app.js).
 14. **Thêm dịch vụ / CDN ngoài** → thêm host vào CSP trong `_headers`, kiểm tra bằng `scripts/serve.mjs` (CSP sai làm app hỏng im lặng; OCR Tesseract đã được cho phép: jsDelivr + tessdata.projectnaptha.com, `wasm-unsafe-eval`, `worker-src blob:`).
-15. Test cần đăng nhập: tạo user tạm bằng SQL (email đã xác nhận, không gửi email thật), test xong **xoá user** (`delete from auth.users ...` cascade sạch dữ liệu). Người dùng đã yêu cầu database sạch.
+15. **⚠️ DATABASE ĐANG CÓ DỮ LIỆU THẬT CỦA NGƯỜI DÙNG** (tài khoản Gmail của họ, đã nhập tài khoản ngân hàng + trả góp thật). Test cần đăng nhập: tạo user tạm bằng SQL (email `...@example.com`, đã xác nhận, không gửi email thật); test xong xoá **đúng user tạm đó theo email**:
+    `delete from auth.users where email = 'ten-user-tam@example.com'`
+    **TUYỆT ĐỐI KHÔNG**: `delete from auth.users` không điều kiện, `truncate`, hay chạy `reset.sql` / `setup_all.sql` trên database này. Trước mỗi lệnh xoá, chạy `select email from auth.users` để nhìn rõ đang xoá ai.
 
 ## 7. Quyết định của người dùng (đừng đổi nếu không được yêu cầu)
 - Không backend; 1 tài khoản đăng nhập dùng nhiều thiết bị; xác nhận email đang **bật**.
@@ -106,7 +109,8 @@ powershell -ExecutionPolicy Bypass -File scripts\pack.ps1   # đóng gói zip
 
 ## 8. Trạng thái & việc tiếp theo
 - ✅ Xong, đã test trên máy tính: tài khoản/thẻ/sổ nợ, thu-chi-chuyển khoản, sửa số dư, danh mục, ngân sách (tổng + theo danh mục), trả góp + nhắc, báo cáo tháng (so sánh, dự báo, xu hướng 6 tháng, % chi qua thẻ, top chi), nhập từ tin nhắn/ảnh/chia sẻ, quy tắc tự nhận diện.
-- ✅ Database đã có đủ 7 bảng; **dữ liệu test đã xoá** (chưa có user nào).
+- ⚠️ Database có đủ 7 bảng và **ĐANG CHỨA DỮ LIỆU THẬT** của người dùng (1 tài khoản Gmail, 8 tài khoản/ví, 2 khoản trả góp — tính đến 01/12/2026). Dữ liệu test đã dọn sạch. Đọc kỹ quy ước 15 trước khi chạy bất kỳ lệnh xoá nào.
+- ✅ (01/12/2026) **Số kỳ đã trả trước khi dùng app** cho trả góp (`paid_before`, migration 006) — đã test với dữ liệu thật: khai 3 kỳ → hiện `đã trả 3/12`, kỳ tới 4, còn 9tr, không báo quá hạn, dư nợ thẻ không đổi, không tạo giao dịch.
 - ✅ Cải thiện đã làm (12/2026): tách `calc.js` + test; build tự gắn `?v=`; `_headers` bảo mật (đã test cả OCR); nút **Lưu mẫu đọc sai**; nút **Tải bản sao lưu JSON**; sao lưu tự động hằng tuần (role chỉ đọc đã tạo & đã test đọc được / không ghi / không xoá được).
 - ⬜ Chưa: đẩy GitHub, deploy Netlify, đặt Site URL, cài & thử trên Android thật, thêm secret `BACKUP_DATABASE_URL` (HUONG_DAN_GITHUB.md Phần J).
 - 🟡 Parser dựa trên **mẫu giả lập** → khi có mẫu thật trong `parse_samples`, chỉnh theo cách ở mục 4.

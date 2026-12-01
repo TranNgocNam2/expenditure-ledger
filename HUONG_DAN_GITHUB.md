@@ -23,6 +23,8 @@
 | Header bảo mật Netlify (`_headers`) | ✅ Đã test cục bộ (kể cả đọc ảnh OCR) — Netlify tự áp dụng khi deploy |
 | Tự gắn mã phiên bản khi build | ✅ `npm run build` tự làm, không cần sửa `?v=` bằng tay |
 | Test tự động | ✅ `npm test`: bộ đọc tin nhắn + phần tính số dư / thu chi / trả góp |
+| Ô **"Đã trả bao nhiêu kỳ rồi?"** cho trả góp đang trả dở | ✅ Xong (01/12/2026), đã test |
+| Dữ liệu thật của bạn trên Supabase | ⚠️ **Đang có** — 8 tài khoản, 2 khoản trả góp. Đừng chạy `reset.sql` / `setup_all.sql` nữa (sẽ xoá sạch) |
 
 ---
 

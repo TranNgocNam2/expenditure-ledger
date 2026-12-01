@@ -24,6 +24,7 @@ Dữ liệu lưu trên **Supabase** (Postgres + Auth), đồng bộ giữa đi�
 | Người đó trả lại tiền | **Sổ nợ** → chọn người → **Nhận tiền lại** (không tính là thu) |
 | Người thân không trả lại (biếu luôn) | **Sổ nợ** → chọn người → **Xoá nợ** → chọn danh mục (tính là chi) |
 | Mua trả góp qua thẻ | **Trả góp** (dưới cùng) → thêm khoản: tổng tiền tính chi lúc mua; mỗi tháng app nhắc **Đến hạn**, bấm **Ghi** |
+| Khoản trả góp **đang trả dở** (mua trước khi dùng app) | Thêm như trên, điền ô **"Đã trả bao nhiêu kỳ rồi?"**. App đếm tiếp từ kỳ sau, không tạo giao dịch và không đổi dư nợ thẻ |
 
 Ngân sách đặt một lần và áp dụng cho mọi tháng.
 

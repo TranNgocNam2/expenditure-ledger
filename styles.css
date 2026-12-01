@@ -698,3 +698,6 @@ input, button { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ghi chú ngay dưới một ô nhập */
+.field + .hint { margin-top: -10px; }

@@ -1671,8 +1671,10 @@
     const now = new Date();
     const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     $("inst-start").value = plan ? plan.start_month : `${next.getFullYear()}-${pad2(next.getMonth() + 1)}`;
+    $("inst-paid-before").value = plan && plan.paid_before ? plan.paid_before : "";
     $("inst-buy-date").value = todayISO();
     $("inst-record-purchase").checked = true;
+    delete $("inst-record-purchase").dataset.manual;
     $("inst-purchase-fields").hidden = false;
     $("inst-purchase-block").hidden = !!plan; // chỉ khi tạo mới
     $("inst-delete").hidden = !plan;
@@ -1692,6 +1694,7 @@
     const day = Number($("inst-day").value);
     const per = readAmount($("inst-per"));
     const start = $("inst-start").value;
+    const paidBefore = Number($("inst-paid-before").value) || 0;
     const msg = $("inst-msg");
     if (!name) return showMsg(msg, "Nhập tên khoản trả góp.");
     if (!inst.card) return showMsg(msg, "Chọn thẻ / ví trả sau.");
@@ -1700,11 +1703,14 @@
     if (!(day >= 1 && day <= 31)) return showMsg(msg, "Ngày đến hạn từ 1 đến 31.");
     if (!per) return showMsg(msg, "Nhập số tiền mỗi kỳ.");
     if (!start) return showMsg(msg, "Chọn tháng của kỳ đầu tiên.");
+    if (paidBefore < 0 || paidBefore > periods)
+      return showMsg(msg, `Số kỳ đã trả phải từ 0 đến ${periods}.`);
 
     const id = $("inst-id").value;
     const row = {
       name, account_id: inst.card, pay_from_account_id: inst.from || null,
       total_amount: total, periods, amount_per_period: per, due_day: day, start_month: start,
+      paid_before: paidBefore,
     };
     const recordPurchase = !id && $("inst-record-purchase").checked;
     if (recordPurchase && !inst.cat) return showMsg(msg, "Chọn danh mục cho khoản mua.");
@@ -1878,8 +1884,20 @@
     $("inst-total").addEventListener("input", autoPerPeriod);
     $("inst-periods").addEventListener("input", autoPerPeriod);
     $("inst-per").addEventListener("input", () => ($("inst-per").dataset.manual = "1"));
-    $("inst-record-purchase").addEventListener("change", (e) =>
-      ($("inst-purchase-fields").hidden = !e.target.checked));
+    $("inst-record-purchase").addEventListener("change", (e) => {
+      e.target.dataset.manual = "1"; // người dùng tự chọn -> đừng tự đổi nữa
+      $("inst-purchase-fields").hidden = !e.target.checked;
+    });
+    // Khai "đã trả N kỳ" nghĩa là mua từ trước -> mặc định KHÔNG tính khoản mua vào chi tiêu tháng này
+    $("inst-paid-before").addEventListener("input", () => {
+      const box = $("inst-record-purchase");
+      if ($("inst-id").value || box.dataset.manual) return;
+      if ((Number($("inst-paid-before").value) || 0) > 0 && box.checked) {
+        box.checked = false;
+        $("inst-purchase-fields").hidden = true;
+        showMsg($("inst-msg"), "Khoản này mua từ trước nên app không tính vào chi tiêu tháng này. Muốn tính thì tick lại ô dưới.", true);
+      }
+    });
 
     // nhập từ tin nhắn / ảnh
     $("import-fab").addEventListener("click", () => openImport(""));

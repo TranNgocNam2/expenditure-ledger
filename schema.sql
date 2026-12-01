@@ -40,6 +40,7 @@ create table if not exists public.installments (
   amount_per_period   numeric(14, 2) not null check (amount_per_period > 0),
   due_day             int not null check (due_day between 1 and 31),
   start_month         text not null check (start_month ~ '^\d{4}-\d{2}$'),
+  paid_before         int not null default 0 check (paid_before >= 0),  -- số kỳ đã trả TRƯỚC khi dùng app
   note                text,
   created_at          timestamptz not null default now()
 );
