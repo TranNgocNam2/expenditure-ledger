@@ -1,0 +1,28 @@
+# Cấu hình chứa key Supabase — không đưa lên git
+config.js
+.env
+.env.*
+.test-user.txt
+
+# Hệ điều hành / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node (nếu dùng npx serve)
+node_modules/
+npm-debug.log*
+
+# Thư mục build để đưa lên Netlify
+dist/
+
+# Cho phép đưa file mẫu lên git
+!.env.example
+
+# File zip đóng gói
+*.zip
+
+# Sao lưu dữ liệu & chuỗi kết nối chỉ-đọc (bí mật)
+backups/
+.backup-db-url.txt

@@ -1,0 +1,39 @@
+# Tự động sao lưu dữ liệu Sổ Thu Chi mỗi tuần.
+# Cần GitHub secret BACKUP_DATABASE_URL (chuỗi kết nối tài khoản CHỈ ĐỌC, tạo bằng scripts/setup-backup-role.mjs).
+# Xem / tải bản sao lưu: tab Actions -> chọn lần chạy -> mục Artifacts.
+name: Sao lưu hằng tuần
+
+on:
+  schedule:
+    - cron: "0 20 * * 0"   # 20:00 UTC Chủ nhật = 03:00 sáng thứ Hai giờ Việt Nam
+  workflow_dispatch:        # cho phép bấm "Run workflow" để chạy ngay
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Sao lưu database
+        run: node scripts/backup.mjs
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+
+      - name: Lưu file sao lưu (giữ 90 ngày)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sao-luu-${{ github.run_number }}
+          path: backups/*.json
+          retention-days: 90
+          if-no-files-found: error

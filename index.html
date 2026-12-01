@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Sổ Thu Chi</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="styles.css?v=9" />
+</head>
+<body>
+  <!-- ============== MÀN HÌNH ĐĂNG NHẬP ============== -->
+  <section id="auth-view" class="auth-view" hidden>
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand-logo">₫</div>
+        <h1>Sổ Thu Chi</h1>
+        <p class="brand-sub">Đăng nhập để đồng bộ trên mọi thiết bị</p>
+      </div>
+
+      <form id="auth-form" class="auth-form" autocomplete="on">
+        <label class="field">
+          <span>Email</span>
+          <input id="auth-email" type="email" inputmode="email" autocomplete="email"
+                 required placeholder="ban@email.com" />
+        </label>
+        <label class="field">
+          <span>Mật khẩu</span>
+          <input id="auth-password" type="password" autocomplete="current-password"
+                 required minlength="6" placeholder="Tối thiểu 6 ký tự" />
+        </label>
+
+        <p id="auth-msg" class="auth-msg" hidden></p>
+
+        <button id="auth-submit" type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
+        <button id="auth-toggle" type="button" class="btn btn-ghost btn-block">Chưa có tài khoản? Đăng ký</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============== ỨNG DỤNG CHÍNH ============== -->
+  <div id="app-view" hidden>
+    <header class="app-header">
+      <button id="prev-month" class="icon-btn" aria-label="Tháng trước">‹</button>
+      <div class="month-label">
+        <strong id="month-title">Tháng --</strong>
+        <button id="today-btn" class="today-btn" type="button">Hôm nay</button>
+      </div>
+      <button id="next-month" class="icon-btn" aria-label="Tháng sau">›</button>
+    </header>
+
+    <main class="app-main">
+      <!-- Tổng tài sản + các tài khoản -->
+      <section class="wallets">
+        <div class="wallets-head">
+          <div>
+            <span class="wallets-label">Tổng tài sản</span>
+            <strong id="total-assets" class="wallets-total">0 ₫</strong>
+          </div>
+          <button id="acc-manage" class="link-btn" type="button">Quản lý</button>
+        </div>
+        <div id="acc-strip" class="acc-strip"></div>
+      </section>
+
+      <!-- Nhắc trả góp đến hạn -->
+      <section id="due-box" class="due-box" hidden>
+        <div class="section-head"><span>📅 Đến hạn trả góp</span></div>
+        <div id="due-list" class="due-list"></div>
+      </section>
+
+      <!-- Sổ nợ theo người -->
+      <section id="debts" class="debts">
+        <div class="section-head">
+          <span>Sổ nợ</span>
+          <button id="debt-new" class="link-btn" type="button">+ Thêm người</button>
+        </div>
+        <div id="debt-list" class="debt-list"></div>
+        <p id="debt-empty" class="hint debt-empty">Trả hộ, mua hộ ai đó? Thêm người để theo dõi họ còn nợ bạn bao nhiêu.</p>
+      </section>
+
+      <!-- Tổng quan tháng -->
+      <section class="summary">
+        <div class="summary-split">
+          <div class="chip chip-income">
+            <span>Thu tháng này</span>
+            <strong id="sum-income">0 ₫</strong>
+          </div>
+          <div class="chip chip-expense">
+            <span>Chi tháng này</span>
+            <strong id="sum-expense">0 ₫</strong>
+          </div>
+        </div>
+        <div class="net-row">
+          <span>Chênh lệch</span>
+          <strong id="sum-balance">0 ₫</strong>
+        </div>
+
+        <div id="budget-box" class="budget-box">
+          <div class="budget-head">
+            <span id="budget-text">Chưa đặt ngân sách tháng này</span>
+            <button id="budget-edit" class="link-btn" type="button">Đặt ngân sách</button>
+          </div>
+          <div id="budget-bar-wrap" class="budget-bar-wrap" hidden>
+            <div id="budget-bar" class="budget-bar"></div>
+          </div>
+        </div>
+      </section>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab is-active" data-tab="list" role="tab">Giao dịch</button>
+        <button class="tab" data-tab="charts" role="tab">Báo cáo</button>
+        <button class="tab" data-tab="budget" role="tab" id="tab-budget-btn">Ngân sách</button>
+      </nav>
+
+      <section id="tab-list" class="tab-panel" role="tabpanel">
+        <div id="tx-list" class="tx-list"></div>
+        <p id="empty-list" class="empty" hidden>Chưa có giao dịch nào trong tháng này.<br />Nhấn nút + để thêm.</p>
+      </section>
+
+      <section id="tab-charts" class="tab-panel" role="tabpanel" hidden>
+        <div class="chart-card">
+          <h3 id="rep-compare-title">So với tháng trước</h3>
+          <div id="rep-compare" class="rep-compare"></div>
+        </div>
+        <div class="chart-card" id="rep-pace-card">
+          <h3>Nhịp chi tiêu</h3>
+          <div id="rep-pace" class="rep-lines"></div>
+        </div>
+        <div class="chart-card">
+          <h3>Xu hướng 6 tháng</h3>
+          <div class="chart-wrap"><canvas id="chart-trend"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Danh mục so với tháng trước</h3>
+          <div id="rep-cats" class="rep-list"></div>
+        </div>
+        <div class="chart-card">
+          <h3>Chi theo nguồn tiền</h3>
+          <div id="rep-sources" class="rep-list"></div>
+        </div>
+        <div class="chart-card">
+          <h3>Khoản chi lớn nhất</h3>
+          <div id="rep-top" class="rep-list"></div>
+        </div>
+        <div class="chart-card">
+          <h3>Chi theo danh mục</h3>
+          <div class="chart-wrap"><canvas id="chart-category"></canvas></div>
+          <p id="chart-category-empty" class="empty" hidden>Chưa có khoản chi nào.</p>
+        </div>
+        <div class="chart-card">
+          <h3>Thu &amp; Chi theo ngày</h3>
+          <div class="chart-wrap"><canvas id="chart-daily"></canvas></div>
+          <p id="chart-daily-empty" class="empty" hidden>Chưa có dữ liệu.</p>
+        </div>
+        <div class="chart-card">
+          <h3>Sao lưu dữ liệu</h3>
+          <p class="hint">Tải toàn bộ dữ liệu của bạn (tài khoản, giao dịch, danh mục, ngân sách, trả góp, quy tắc) về máy dạng file JSON. Ngoài ra hệ thống còn tự sao lưu mỗi tuần nếu bạn đã cài theo hướng dẫn.</p>
+          <button type="button" id="backup-download" class="btn btn-ghost btn-block">⬇ Tải bản sao lưu (JSON)</button>
+        </div>
+      </section>
+
+      <section id="tab-budget" class="tab-panel" role="tabpanel" hidden>
+        <div id="budget-list" class="budget-list"></div>
+        <p id="budget-empty" class="empty" hidden>Chưa đặt ngân sách nào.<br />Ngân sách đặt một lần, áp dụng cho mọi tháng.</p>
+        <button id="budget-add" class="btn btn-ghost btn-block" type="button">+ Thêm ngân sách</button>
+      </section>
+    </main>
+
+    <button id="import-fab" class="fab fab-small" aria-label="Dán giao dịch từ tin nhắn hoặc ảnh">📋</button>
+    <button id="fab" class="fab" aria-label="Thêm giao dịch">+</button>
+
+    <footer class="app-footer">
+      <span id="user-email" class="user-email"></span>
+      <div class="footer-actions">
+        <button id="inst-manage" class="link-btn" type="button">Trả góp</button>
+        <button id="cat-manage" class="link-btn" type="button">Danh mục</button>
+        <button id="signout-btn" class="link-btn" type="button">Đăng xuất</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ============== FORM GIAO DỊCH ============== -->
+  <div id="tx-backdrop" class="backdrop" hidden></div>
+  <section id="tx-sheet" class="sheet" aria-modal="true" role="dialog" hidden>
+    <div class="sheet-handle"></div>
+    <form id="tx-form" class="tx-form">
+      <input type="hidden" id="tx-id" />
+      <input type="hidden" id="tx-installment" />
+      <p id="tx-context" class="tx-context" hidden></p>
+      <button type="button" id="tx-report" class="link-btn report-link" hidden>⚑ App đọc sai? Lưu mẫu để chỉnh</button>
+
+      <div class="type-toggle">
+        <button type="button" class="type-btn is-active" data-type="expense">Chi</button>
+        <button type="button" class="type-btn" data-type="income">Thu</button>
+        <button type="button" class="type-btn" data-type="transfer">Chuyển khoản</button>
+      </div>
+
+      <div class="amount-field">
+        <input id="tx-amount" type="text" inputmode="numeric" placeholder="0" autocomplete="off" />
+        <span class="amount-unit">₫</span>
+      </div>
+
+      <!-- Thu / Chi: một tài khoản -->
+      <div id="block-account" class="form-block">
+        <div class="block-label" id="account-label">Từ tài khoản</div>
+        <div class="cats" id="tx-accounts"></div>
+      </div>
+
+      <!-- Chuyển khoản: từ -> đến -->
+      <div id="block-transfer" class="form-block" hidden>
+        <div class="block-label">Từ tài khoản</div>
+        <div class="cats" id="tx-from"></div>
+        <div class="transfer-arrow">↓</div>
+        <div class="block-label">Đến tài khoản</div>
+        <div class="cats" id="tx-to"></div>
+      </div>
+
+      <!-- Danh mục (không dùng cho chuyển khoản) -->
+      <div id="block-category" class="form-block">
+        <div class="block-label">Danh mục</div>
+        <div class="cats" id="tx-cats"></div>
+      </div>
+
+      <label class="field">
+        <span>Ngày</span>
+        <input id="tx-date" type="date" required />
+      </label>
+      <label class="field">
+        <span>Ghi chú (tùy chọn)</span>
+        <input id="tx-note" type="text" maxlength="140" placeholder="VD: cà phê với bạn" />
+      </label>
+
+      <p id="tx-msg" class="auth-msg" hidden></p>
+
+      <div class="sheet-actions">
+        <button type="button" id="tx-delete" class="btn btn-danger" hidden>Xóa</button>
+        <button type="button" id="tx-cancel" class="btn btn-ghost">Hủy</button>
+        <button type="submit" id="tx-save" class="btn btn-primary">Lưu</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============== NGÂN SÁCH ============== -->
+  <div id="budget-backdrop" class="backdrop" hidden></div>
+  <section id="budget-sheet" class="sheet" role="dialog" aria-modal="true" hidden>
+    <div class="sheet-handle"></div>
+    <form id="budget-form" class="tx-form">
+      <h3 class="sheet-title">Ngân sách mỗi tháng</h3>
+      <div class="form-block">
+        <div class="block-label">Áp dụng cho</div>
+        <div class="cats" id="budget-cats"></div>
+      </div>
+      <p id="budget-msg" class="auth-msg" hidden></p>
+      <div class="amount-field">
+        <input id="budget-amount" type="text" inputmode="numeric" placeholder="0" autocomplete="off" />
+        <span class="amount-unit">₫</span>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" id="budget-clear" class="btn btn-danger">Xóa</button>
+        <button type="button" id="budget-cancel" class="btn btn-ghost">Hủy</button>
+        <button type="submit" class="btn btn-primary">Lưu</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============== QUẢN LÝ TÀI KHOẢN ============== -->
+  <div id="acc-backdrop" class="backdrop" hidden></div>
+  <section id="acc-sheet" class="sheet" role="dialog" aria-modal="true" hidden>
+    <div class="sheet-handle"></div>
+
+    <!-- Danh sách -->
+    <div id="acc-list-view">
+      <h3 class="sheet-title">Tài khoản của bạn</h3>
+      <div id="acc-list" class="acc-list"></div>
+      <div class="sheet-actions">
+        <button type="button" id="acc-close" class="btn btn-ghost">Đóng</button>
+        <button type="button" id="acc-new" class="btn btn-primary">+ Thêm tài khoản</button>
+      </div>
+    </div>
+
+    <!-- Form thêm / sửa -->
+    <form id="acc-form" class="tx-form" hidden>
+      <input type="hidden" id="acc-id" />
+      <h3 class="sheet-title" id="acc-form-title">Thêm tài khoản</h3>
+
+      <label class="field">
+        <span>Tên tài khoản</span>
+        <input id="acc-name" type="text" maxlength="40" required placeholder="VD: Vietcombank, Tiền mặt, Momo" />
+      </label>
+
+      <div class="form-block">
+        <div class="block-label">Loại tài khoản</div>
+        <div class="type-toggle" id="acc-kind-toggle">
+          <button type="button" class="type-btn is-active" data-kind="asset">Tiền / Ví</button>
+          <button type="button" class="type-btn" data-kind="credit">Thẻ / Trả sau</button>
+          <button type="button" class="type-btn" data-kind="receivable">Sổ nợ</button>
+        </div>
+      </div>
+
+      <div class="form-block">
+        <div class="block-label">Biểu tượng</div>
+        <div class="cats" id="acc-icons"></div>
+      </div>
+
+      <div class="form-block">
+        <div class="block-label" id="acc-balance-label">Số dư hiện tại</div>
+        <div class="amount-field">
+          <input id="acc-balance" type="text" inputmode="numeric" placeholder="0" autocomplete="off" />
+          <span class="amount-unit">₫</span>
+        </div>
+        <p class="hint" id="acc-balance-hint">Số tiền đang có trong tài khoản này.</p>
+      </div>
+
+      <div class="form-block" id="acc-limit-block" hidden>
+        <div class="block-label">Hạn mức (tùy chọn)</div>
+        <div class="amount-field">
+          <input id="acc-limit" type="text" inputmode="numeric" placeholder="0" autocomplete="off" />
+          <span class="amount-unit">₫</span>
+        </div>
+      </div>
+
+      <p id="acc-msg" class="auth-msg" hidden></p>
+
+      <div class="sheet-actions">
+        <button type="button" id="acc-delete" class="btn btn-danger" hidden>Xóa</button>
+        <button type="button" id="acc-back" class="btn btn-ghost">Quay lại</button>
+        <button type="submit" id="acc-save" class="btn btn-primary">Lưu</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============== QUẢN LÝ DANH MỤC ============== -->
+  <div id="cat-backdrop" class="backdrop" hidden></div>
+  <section id="cat-sheet" class="sheet" role="dialog" aria-modal="true" hidden>
+    <div class="sheet-handle"></div>
+
+    <div id="cat-list-view">
+      <h3 class="sheet-title">Danh mục</h3>
+      <div class="type-toggle" id="cat-type-toggle">
+        <button type="button" class="type-btn is-active" data-type="expense">Chi</button>
+        <button type="button" class="type-btn" data-type="income">Thu</button>
+      </div>
+      <div id="cat-list" class="acc-list"></div>
+      <button type="button" id="rules-open" class="btn btn-ghost btn-block rules-open">⚡ Quy tắc tự nhận diện</button>
+      <div class="sheet-actions">
+        <button type="button" id="cat-close" class="btn btn-ghost">Đóng</button>
+        <button type="button" id="cat-new" class="btn btn-primary">+ Thêm danh mục</button>
+      </div>
+    </div>
+
+    <form id="cat-form" class="tx-form" hidden>
+      <input type="hidden" id="cat-id" />
+      <h3 class="sheet-title" id="cat-form-title">Thêm danh mục</h3>
+      <label class="field">
+        <span>Tên danh mục</span>
+        <input id="cat-name" type="text" maxlength="30" required placeholder="VD: Cà phê, Xăng xe" />
+      </label>
+      <div class="form-block">
+        <div class="block-label">Biểu tượng</div>
+        <div class="cats" id="cat-icons"></div>
+      </div>
+      <p id="cat-msg" class="auth-msg" hidden></p>
+      <div class="sheet-actions">
+        <button type="button" id="cat-delete" class="btn btn-danger" hidden>Xóa</button>
+        <button type="button" id="cat-back" class="btn btn-ghost">Quay lại</button>
+        <button type="submit" id="cat-save" class="btn btn-primary">Lưu</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============== MỘT NGƯỜI TRONG SỔ NỢ ============== -->
+  <div id="person-backdrop" class="backdrop" hidden></div>
+  <section id="person-sheet" class="sheet" role="dialog" aria-modal="true" hidden>
+    <div class="sheet-handle"></div>
+    <div class="tx-form">
+      <div class="person-head">
+        <div class="person-avatar" id="person-avatar">👤</div>
+        <div>
+          <h3 class="sheet-title" id="person-name">—</h3>
+          <strong id="person-status" class="person-status">—</strong>
+        </div>
+      </div>
+
+      <div class="person-actions">
+        <button type="button" id="person-lend" class="btn btn-ghost">💸 Trả hộ / Mua hộ</button>
+        <button type="button" id="person-repaid" class="btn btn-ghost">💰 Nhận tiền lại</button>
+      </div>
+
+      <div id="person-forgive-block" class="form-block forgive-block">
+        <button type="button" id="person-forgive" class="btn btn-ghost btn-block">🎁 Xoá nợ (biếu luôn)</button>
+        <div id="person-forgive-form" class="form-block" hidden>
+          <p class="hint" id="person-forgive-hint">Phần nợ còn lại sẽ được tính là khoản chi của bạn.</p>
+          <div class="block-label">Tính vào danh mục</div>
+          <div class="cats" id="person-forgive-cats"></div>
+          <button type="button" id="person-forgive-ok" class="btn btn-primary btn-block">Xác nhận xoá nợ</button>
+        </div>
+      </div>
+
+      <p id="person-msg" class="auth-msg" hidden></p>
+
+      <div class="sheet-actions">
+        <button type="button" id="person-edit" class="btn btn-ghost">Sửa / Xoá</button>
+        <button type="button" id="person-close" class="btn btn-primary">Đóng</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== TRẢ GÓP ============== -->
+  <div id="inst-backdrop" class="backdrop" hidden></div>
+  <section id="inst-sheet" class="sheet" role="dialog" aria-modal="true" hidden>
+    <div class="sheet-handle"></div>
+
+    <div id="inst-list-view">
+      <h3 class="sheet-title">Trả góp</h3>
+      <div id="inst-list" class="inst-list"></div>
+      <div class="sheet-actions">
+        <button type="button" id="inst-close" class="btn btn-ghost">Đóng</button>
+        <button type="button" id="inst-new" class="btn btn-primary">+ Thêm trả góp</button>
+      </div>
+    </div>
+
+    <form id="inst-form" class="tx-form" hidden>
+      <input type="hidden" id="inst-id" />
+      <h3 class="sheet-title" id="inst-form-title">Thêm trả góp</h3>
+
+      <label class="field">
+        <span>Tên khoản trả góp</span>
+        <input id="inst-name" type="text" maxlength="40" required placeholder="VD: iPhone 16, Laptop" />
+      </label>
+
+      <div class="form-block">
+        <div class="block-label">Trên thẻ / ví trả sau</div>
+        <div class="cats" id="inst-card"></div>
+      </div>
+
+      <div class="form-block">
+        <div class="block-label">Tổng tiền</div>
+        <div class="amount-field">
+          <input id="inst-total" type="text" inputmode="numeric" placeholder="0" autocomplete="off" />
+          <span class="amount-unit">₫</span>
+        </div>
+      </div>
+
+      <div class="inst-grid">
+        <label class="field">
+          <span>Số kỳ</span>
+          <input id="inst-periods" type="number" inputmode="numeric" min="1" max="120" placeholder="12" />
+        </label>
+        <label class="field">
+          <span>Ngày đến hạn (hàng tháng)</span>
+          <input id="inst-day" type="number" inputmode="numeric" min="1" max="31" placeholder="15" />
+        </label>
+      </div>
+
+      <div class="form-block">
+        <div class="block-label">Mỗi kỳ trả</div>
+        <div class="amount-field">
+          <input id="inst-per" type="text" inputmode="numeric" placeholder="0" autocomplete="off" />
+          <span class="amount-unit">₫</span>
+        </div>
+        <p class="hint">Tự tính = tổng ÷ số kỳ. Sửa nếu có phí chuyển đổi.</p>
+      </div>
+
+      <label class="field">
+        <span>Kỳ đầu tiên vào tháng</span>
+        <input id="inst-start" type="month" required />
+      </label>
+
+      <div class="form-block">
+        <div class="block-label">Thường trả từ tài khoản</div>
+        <div class="cats" id="inst-from"></div>
+      </div>
+
+      <div id="inst-purchase-block" class="form-block">
+        <label class="check-row">
+          <input type="checkbox" id="inst-record-purchase" checked />
+          <span>Ghi luôn khoản mua vào thẻ (tính chi tiêu tháng này)</span>
+        </label>
+        <div id="inst-purchase-fields" class="form-block">
+          <div class="block-label">Danh mục khoản mua</div>
+          <div class="cats" id="inst-cat"></div>
+          <label class="field">
+            <span>Ngày mua</span>
+            <input id="inst-buy-date" type="date" />
+          </label>
+        </div>
+      </div>
+
+      <p id="inst-msg" class="auth-msg" hidden></p>
+
+      <div class="sheet-actions">
+        <button type="button" id="inst-delete" class="btn btn-danger" hidden>Xóa</button>
+        <button type="button" id="inst-back" class="btn btn-ghost">Quay lại</button>
+        <button type="submit" id="inst-save" class="btn btn-primary">Lưu</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============== NHẬP TỪ TIN NHẮN / ẢNH ============== -->
+  <div id="import-backdrop" class="backdrop" hidden></div>
+  <section id="import-sheet" class="sheet" role="dialog" aria-modal="true" hidden>
+    <div class="sheet-handle"></div>
+    <div class="tx-form">
+      <h3 class="sheet-title">Nhập từ tin nhắn / ảnh</h3>
+      <p class="hint">Dán nội dung thông báo, SMS hoặc biên lai của ngân hàng / ví. Hoặc chọn ảnh chụp màn hình, app sẽ đọc chữ trong ảnh ngay trên máy.</p>
+      <label class="field">
+        <span>Nội dung giao dịch</span>
+        <textarea id="import-text" rows="5" placeholder="VD: MBBank: TK 0123xxx|GD: -30,000VND 01/12/26 12:30|SD: ...|ND: COM TAM"></textarea>
+      </label>
+      <input type="file" id="import-file" accept="image/*" hidden />
+      <p id="import-msg" class="auth-msg" hidden></p>
+      <button type="button" id="import-report" class="link-btn report-link" hidden>⚑ Lưu mẫu này để chỉnh bộ đọc</button>
+      <div class="sheet-actions">
+        <button type="button" id="import-close" class="btn btn-ghost">Đóng</button>
+        <button type="button" id="import-image" class="btn btn-ghost">🖼 Chọn ảnh</button>
+        <button type="button" id="import-read" class="btn btn-primary">Đọc</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== QUY TẮC TỰ NHẬN DIỆN ============== -->
+  <div id="rules-backdrop" class="backdrop" hidden></div>
+  <section id="rules-sheet" class="sheet" role="dialog" aria-modal="true" hidden>
+    <div class="sheet-handle"></div>
+
+    <div id="rules-list-view">
+      <h3 class="sheet-title">Quy tắc tự nhận diện</h3>
+      <p class="hint">Khi nội dung giao dịch chứa cụm chữ dưới đây, app tự chọn danh mục hoặc người trong sổ nợ. App cũng tự học mỗi khi bạn lưu giao dịch nhập từ tin nhắn.</p>
+      <div id="rules-list" class="acc-list"></div>
+      <div class="sheet-actions">
+        <button type="button" id="rules-close" class="btn btn-ghost">Đóng</button>
+        <button type="button" id="rules-new" class="btn btn-primary">+ Thêm quy tắc</button>
+      </div>
+    </div>
+
+    <form id="rules-form" class="tx-form" hidden>
+      <input type="hidden" id="rule-id" />
+      <h3 class="sheet-title" id="rule-form-title">Thêm quy tắc</h3>
+      <label class="field">
+        <span>Khi nội dung có chữ</span>
+        <input id="rule-pattern" type="text" maxlength="60" required placeholder="VD: com tam co ba, nguyen van nam" />
+      </label>
+      <div class="form-block">
+        <div class="block-label">Thì xử lý là</div>
+        <div class="type-toggle" id="rule-kind-toggle">
+          <button type="button" class="type-btn is-active" data-kind="category">Danh mục</button>
+          <button type="button" class="type-btn" data-kind="person">Người trong sổ nợ</button>
+        </div>
+      </div>
+      <div class="form-block" id="rule-cat-block">
+        <div class="block-label">Danh mục</div>
+        <div class="cats" id="rule-cats"></div>
+      </div>
+      <div class="form-block" id="rule-person-block" hidden>
+        <div class="block-label">Người</div>
+        <div class="cats" id="rule-people"></div>
+        <p class="hint">Tiền ra → ghi là Trả hộ người này. Tiền vào → ghi là người này trả lại.</p>
+      </div>
+      <p id="rule-msg" class="auth-msg" hidden></p>
+      <div class="sheet-actions">
+        <button type="button" id="rule-delete" class="btn btn-danger" hidden>Xóa</button>
+        <button type="button" id="rule-back" class="btn btn-ghost">Quay lại</button>
+        <button type="submit" id="rule-save" class="btn btn-primary">Lưu</button>
+      </div>
+    </form>
+  </section>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <!-- Khi cập nhật app: tăng số ?v= để trình duyệt tải bản mới -->
+  <script src="config.js?v=2"></script>
+  <script src="calc.js?v=10"></script>
+  <script src="parser.js?v=8"></script>
+  <script src="app.js?v=10"></script>
+</body>
+</html>

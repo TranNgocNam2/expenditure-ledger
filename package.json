@@ -1,0 +1,15 @@
+{
+  "name": "so-thu-chi",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx serve -l 5173 .",
+    "db:setup": "node scripts/run-sql.mjs setup_all.sql",
+    "db:schema": "node scripts/run-sql.mjs schema.sql",
+    "build": "node scripts/build.mjs",
+    "test": "node tests/parser.test.mjs && node tests/calc.test.mjs"
+  },
+  "devDependencies": {
+    "pg": "8.13.1"
+  }
+}
