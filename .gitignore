@@ -1,5 +1,4 @@
 # Cấu hình chứa key Supabase — không đưa lên git
-config.js
 .env
 .env.*
 .test-user.txt
