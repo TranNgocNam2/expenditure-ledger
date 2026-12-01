@@ -11,7 +11,8 @@
 //  anon key được thiết kế để dùng ở phía trình duyệt nên để ở đây là an toàn,
 //  miễn là bạn đã bật Row Level Security (file schema.sql đã bật sẵn).
 // ---------------------------------------------------------------------
+// Cấu hình Supabase — KHÔNG commit file này (đã có trong .gitignore)
 window.APP_CONFIG = {
-  SUPABASE_URL: "https://YOUR_PROJECT.supabase.co",
-  SUPABASE_ANON_KEY: "YOUR_ANON_PUBLIC_KEY",
+  SUPABASE_URL: "https://vruaqdbpruiudnlzvzlg.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_0kWu55D8zZUjUZPF-2HDdA_KMCGr2h9",
 };
